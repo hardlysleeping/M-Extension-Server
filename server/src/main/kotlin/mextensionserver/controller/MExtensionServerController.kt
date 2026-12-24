@@ -59,7 +59,7 @@ class MExtensionServerController(
                     newFixedLengthResponse(
                         Response.Status.OK,
                         "application/json",
-                        """{"mangayomiMihonBridge":1,"sourceFactory":true,"preferenceCallbacks":true,"imageProxy":true,"videoProxy":true,"youtubeResolver":true,"sourceUrls":true,"extensionHandles":true,"extensionInfo":true,"webviewBridge":true,"remoteWebView":1}""",
+                        """{"mangayomiMihonBridge":1,"sourceSessions":1,"sourceFactory":true,"preferenceCallbacks":true,"imageProxy":true,"videoProxy":true,"youtubeResolver":true,"sourceUrls":true,"extensionHandles":true,"extensionInfo":true,"webviewBridge":true,"remoteWebView":1}""",
                     )
                 "/stop" -> {
                     newFixedLengthResponse("Server stopping").also {
