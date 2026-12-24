@@ -5,6 +5,16 @@ M-Extension-Server is a lightweight, headless service for running Mihon (Tachiyo
 
 ## Desktop and iOS runtimes
 
+Run `./AndroidCompat/getAndroid.sh` (or `getAndroid.ps1` on Windows) before Gradle.
+Both modules compile against the generated API 30 stubs.
+
+Clients using `x-hardlytracking-session: 1` on /dalvik must supply the exact source ID
+and source-base-url. Only explicit x-hardlytracking-cookies and x-hardlytracking-user-agent
+headers can supply a login. Omitting the cookies withdraws that login on the next source call.
+The capabilities response advertises this contract as `sourceSessions: 1`.
+This applies to the standard manga HttpSource client. It does not sandbox APK code or
+isolate multiple users of a shared server. Use a separate runtime per user.
+
 The normal `:server:shadowJar` task builds the desktop server and retains
 KCEF/JCEF plus its native desktop dependencies. Mangayomi's on-device iOS
 bridge uses `-PiosRuntime=true`, which replaces the logging backend and

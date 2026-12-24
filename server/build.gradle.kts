@@ -32,8 +32,8 @@ dependencies {
     implementation(project(":AndroidCompat:Config"))
     // Framework types (View, WebView supertypes, android.webkit interfaces)
     // the WebView bridge implements. AndroidCompat already ships them at runtime.
-    compileOnly(libs.android.stubs)
-    testCompileOnly(libs.android.stubs)
+    compileOnly(files("../AndroidCompat/lib/android.jar"))
+    testCompileOnly(files("../AndroidCompat/lib/android.jar"))
 }
 
 @Suppress("PropertyName")
@@ -78,6 +78,7 @@ buildConfig {
     useKotlinOutput()
 
     buildConfigField("String", "NAME", rootProject.name.wrapped)
+    buildConfigField("Boolean", "IOS_RUNTIME", iosRuntime.toString())
     buildConfigField("String", "VERSION", m_extension_serverVersion.wrapped)
     buildConfigField("String", "REVISION", m_extension_serverRevision.wrapped)
 }
