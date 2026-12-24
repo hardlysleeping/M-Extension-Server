@@ -78,6 +78,7 @@ buildConfig {
     useKotlinOutput()
 
     buildConfigField("String", "NAME", rootProject.name.wrapped)
+    buildConfigField("Boolean", "IOS_RUNTIME", iosRuntime.toString())
     buildConfigField("String", "VERSION", m_extension_serverVersion.wrapped)
     buildConfigField("String", "REVISION", m_extension_serverRevision.wrapped)
 }

@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import eu.kanade.tachiyomi.network.interceptor.WebViewCloudflareSolver
+import mextensionserver.BuildConfig
 import okhttp3.Cache
 import okhttp3.Cookie
 import okhttp3.HttpUrl
@@ -50,6 +51,27 @@ class NetworkHelper(
                             maxSize = 5L * 1024 * 1024, // 5 MiB
                         ),
                     )
+            // APKs add compression interceptors after this client is created. Only a
+            // network interceptor sees the final list of encodings sent to the site.
+            if (BuildConfig.IOS_RUNTIME) {
+                builder.addNetworkInterceptor { chain ->
+                    val request = chain.request()
+                    val accepted = request.headers("Accept-Encoding")
+                    if (accepted.isEmpty()) {
+                        chain.proceed(request)
+                    } else {
+                        chain.proceed(request.newBuilder().header("Accept-Encoding", iosEncodings(accepted)).build())
+                    }
+                }
+            }
+            builder.addInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                if (isVerificationPage(response.request.url, response.header("Content-Type"))) {
+                    response.close()
+                    throw VerificationRequired(response.request.url.toString())
+                }
+                response
+            }
             builder.build()
         }
 
@@ -129,3 +151,29 @@ class NetworkHelper(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0"
     }
 }
+
+// Zstd needs a JNI library excluded from the iOS archive. Keep the APK's other
+// codecs and quality weights, including an explicit opt-out for wildcards.
+internal fun iosEncodings(headers: List<String>): String {
+    val entries = headers.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+    val supported = entries.filterNot { it.substringBefore(';').trim().equals("zstd", ignoreCase = true) }
+    if (supported.any { it.substringBefore(';').trim() == "*" }) {
+        return (supported + "zstd;q=0").joinToString(", ")
+    }
+    return supported.joinToString(", ").ifEmpty { "identity" }
+}
+
+// A successful HTML challenge redirect is not catalogue JSON. Let the reader
+// offer the site's own verification page and wait for an explicit user action.
+internal fun isVerificationPage(
+    url: HttpUrl,
+    contentType: String?,
+): Boolean =
+    url.isHttps &&
+        url.host == "mangadex.org" &&
+        url.encodedPath == "/edge/challenge" &&
+        contentType?.substringBefore(';')?.trim().equals("text/html", ignoreCase = true)
+
+internal class VerificationRequired(
+    val page: String,
+) : java.io.IOException("MangaDex requires verification. Open the site to continue.")
