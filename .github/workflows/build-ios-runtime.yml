@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 env:
-  RUNTIME_RELEASE_TAG: ios-runtime-v11
+  RUNTIME_RELEASE_TAG: ios-runtime-v12
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g
 
 jobs:
@@ -125,7 +125,7 @@ jobs:
         with:
           tag_name: ${{ env.RUNTIME_RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
-          name: M-Extension-Server embedded iOS runtime v11
+          name: M-Extension-Server embedded iOS runtime v12
           body: |
             Headless ShadowJar for Mangayomi's on-device iOS Mihon bridge.
 
@@ -135,9 +135,8 @@ jobs:
             contract, including MangaFire 1.6.27, and retries one transient
             extension-image failure.
 
-            This runtime adds the NewPipe Extractor v0.26.3 YouTube resolver,
-            including the SABR workaround for separate audio and resolutions
-            above 360p.
+            Each Mihon HTTP source has a separate network session. HardlyTracking
+            can replace or withdraw WebView cookies on subsequent source calls.
           files: |
             release/MExtensionServer-ios.jar
             release/SHA256SUMS

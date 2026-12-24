@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import eu.kanade.tachiyomi.network.interceptor.WebViewCloudflareSolver
 import okhttp3.Cache
+import okhttp3.Cookie
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.nio.file.Files
@@ -25,39 +26,69 @@ class NetworkHelper(
 ) {
     val cookieJar = MemoryCookieJar()
 
-    val client by lazy {
-        val builder =
-            OkHttpClient
-                .Builder()
-                .cookieJar(cookieJar)
-                .addInterceptor(UncaughtExceptionInterceptor())
-                .addInterceptor(UserAgentInterceptor(::userAgentFor))
-                .addInterceptor(
-                    CloudflareInterceptor(
-                        ::cloudflareProxyUrlProvider,
-                        ::setSolvedUA,
-                        cookieJar::addAll,
-                        WebViewCloudflareSolver(context, cookieJar),
-                    ),
-                ).connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .callTimeout(2, TimeUnit.MINUTES)
-                .cache(
-                    Cache(
-                        directory = Files.createTempDirectory("m_network_cache").toFile(),
-                        maxSize = 5L * 1024 * 1024, // 5 MiB
-                    ),
-                )
-        builder.build()
-    }
+    private val clientDelegate =
+        lazy {
+            val builder =
+                OkHttpClient
+                    .Builder()
+                    .cookieJar(cookieJar)
+                    .addInterceptor(UncaughtExceptionInterceptor())
+                    .addInterceptor(UserAgentInterceptor(::userAgentFor))
+                    .addInterceptor(
+                        CloudflareInterceptor(
+                            ::cloudflareProxyUrlProvider,
+                            ::setSolvedUA,
+                            cookieJar::addAll,
+                            WebViewCloudflareSolver(context, cookieJar),
+                        ),
+                    ).connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .callTimeout(2, TimeUnit.MINUTES)
+                    .cache(
+                        Cache(
+                            directory = Files.createTempDirectory("m_network_cache").toFile(),
+                            maxSize = 5L * 1024 * 1024, // 5 MiB
+                        ),
+                    )
+            builder.build()
+        }
+
+    val client by clientDelegate
 
     val cloudflareClient by lazy {
         client
     }
 
-    private var defaultUserAgent: String =
+    private val initialUserAgent: String =
         System.getProperty("http.agent").takeUnless { it.isNullOrBlank() }
             ?: DEFAULT_USER_AGENT
+
+    @Volatile
+    private var defaultUserAgent = initialUserAgent
+    private var deviceCookies: List<Cookie>? = null
+
+    // ExtensionInstanceCache serializes calls to a source. Keep site-issued
+    // cookies between pages, but discard derived sessions on logout/account change.
+    internal fun replaceDeviceSession(
+        cookies: List<Cookie>,
+        userAgent: String?,
+    ) {
+        if (cookies != deviceCookies) {
+            cookieJar.clear()
+            solvedUserAgents.clear()
+            if (clientDelegate.isInitialized()) client.cache?.evictAll()
+            cookies.forEach(cookieJar::addCookie)
+            deviceCookies = cookies
+        }
+        defaultUserAgent = initialUserAgent
+        if (cookies.isNotEmpty() && userAgent != null) setUA(userAgent)
+    }
+
+    internal fun useLegacySession() {
+        if (deviceCookies == null) return
+        replaceDeviceSession(emptyList(), null)
+        deviceCookies = null
+    }
 
     fun setUA(ua: String) {
         val trimmed = ua.trim()
