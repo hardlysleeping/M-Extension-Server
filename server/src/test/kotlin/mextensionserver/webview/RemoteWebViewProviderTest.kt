@@ -23,6 +23,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import mextensionserver.webview.FakeWebViewHost.Companion.params
+import eu.kanade.tachiyomi.network.MemoryCookieJar
+import okhttp3.Cookie
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.ByteArrayInputStream
 import java.net.CookieHandler
 import java.util.Base64
@@ -354,5 +357,53 @@ class RemoteWebViewProviderTest {
         assertEquals("Mozilla/5.0 HostEngine", RemoteWebViewBridge.defaultUserAgent())
         assertEquals("Mozilla/5.0 HostEngine", onLooper { WebView(Application()).settings.userAgentString })
         assertEquals("Mozilla/5.0 HostEngine", WebSettings.getDefaultUserAgent(Application()))
+    }
+
+    @Test
+    fun `a WebView bound to a source session sends and stores that session's cookies`() {
+        val sourceJar = MemoryCookieJar()
+        val otherJar = MemoryCookieJar()
+        val site = "https://example.org/".toHttpUrl()
+        listOf(sourceJar to "source", otherJar to "other").forEach { (jar, value) ->
+            jar.addCookie(
+                Cookie
+                    .Builder()
+                    .name("session")
+                    .value(value)
+                    .hostOnlyDomain("example.org")
+                    .path("/")
+                    .build(),
+            )
+        }
+        val client = RecordingClient()
+        val webView = newWebView(client)
+        RemoteWebViewCookies.bind(webView, sourceJar)
+        onLooper { webView.loadUrl("https://example.org/page") }
+
+        val load = host.awaitRequest("loadUrl").params
+        val session = load.session()
+        val sent = load["cookies"]!!.jsonArray.filterIsInstance<JsonObject>()
+        assertEquals("source", sent.single { it["name"]!!.jsonPrimitive.content == "session" }["value"]!!.jsonPrimitive.content)
+
+        host.event(
+            "pageFinished",
+            params(
+                session,
+                "url" to "https://example.org/page",
+                "cookies" to
+                    buildJsonArray {
+                        addJsonObject {
+                            put("name", "cf_clearance")
+                            put("value", "solved")
+                            put("domain", "example.org")
+                            put("path", "/")
+                        }
+                    },
+            ),
+        )
+        assertTrue(client.finished.await(5, TimeUnit.SECONDS))
+
+        assertTrue(sourceJar.loadForRequest(site).any { it.name == "cf_clearance" && it.value == "solved" })
+        assertTrue(otherJar.loadForRequest(site).none { it.name == "cf_clearance" })
     }
 }

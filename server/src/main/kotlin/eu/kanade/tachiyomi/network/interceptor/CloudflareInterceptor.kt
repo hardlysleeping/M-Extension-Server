@@ -95,7 +95,7 @@ class CloudflareInterceptor(
         request: Request,
     ): FlareSolution? {
         // The WebView bridge has already stored the clearance cookies in the
-        // shared jar; only the user-agent that earned them remains to apply.
+        // solver's jar; only the user-agent that earned them remains to apply.
         val userAgent = solver.solve(request) ?: return null
         return FlareSolution(status = 200, userAgent = userAgent)
     }

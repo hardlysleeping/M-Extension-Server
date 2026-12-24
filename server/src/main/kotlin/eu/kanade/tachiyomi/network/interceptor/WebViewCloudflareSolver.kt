@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import eu.kanade.tachiyomi.network.MemoryCookieJar
 import io.github.oshai.kotlinlogging.KotlinLogging
 import mextensionserver.webview.RemoteWebViewBridge
+import mextensionserver.webview.RemoteWebViewCookies
 import okhttp3.HttpUrl
 import okhttp3.Request
 import java.util.concurrent.CountDownLatch
@@ -46,6 +47,7 @@ class WebViewCloudflareSolver(
             try {
                 val view = WebView(context)
                 webView = view
+                RemoteWebViewCookies.bind(view, cookieJar)
                 view.settings.javaScriptEnabled = true
                 view.settings.domStorageEnabled = true
                 view.webViewClient =
