@@ -11,6 +11,7 @@ import mextensionserver.impl.MExtensionServerLoader
 import mextensionserver.impl.MihonInvoker
 import mextensionserver.model.DataBody
 import mextensionserver.webview.RemoteWebViewBridge
+import mextensionserver.webview.RemoteWebViewCookies
 import okhttp3.Cookie
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -145,7 +146,9 @@ class DalvikHandler {
                             dataBody.copy(sourceBaseUrl = baseUrlHeader)
                         }
 
-                    MihonInvoker.invokeMethod(loadedExtension, invocationBody)
+                    RemoteWebViewCookies.withJar(network?.cookieJar) {
+                        MihonInvoker.invokeMethod(loadedExtension, invocationBody)
+                    }
                 }
 
             // Serialize response
