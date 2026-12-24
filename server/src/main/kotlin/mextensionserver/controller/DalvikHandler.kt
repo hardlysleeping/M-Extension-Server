@@ -3,6 +3,7 @@ package mextensionserver.controller
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.network.VerificationRequired
 import eu.kanade.tachiyomi.source.online.HttpSource
 import fi.iki.elonen.NanoHTTPD
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -165,6 +166,15 @@ class DalvikHandler {
         }
 
     private fun errorResponse(error: Throwable): NanoHTTPD.Response {
+        val verification = generateSequence(error) { it.cause }.take(12).filterIsInstance<VerificationRequired>().firstOrNull()
+        if (verification != null) {
+            val detail = mapOf("error" to verification.message, "code" to 401, "loginUrl" to verification.page)
+            return NanoHTTPD.newFixedLengthResponse(
+                NanoHTTPD.Response.Status.UNAUTHORIZED,
+                "application/json",
+                objectMapper.writeValueAsString(detail),
+            )
+        }
         logger.error(error) { "Error handling request" }
         val status =
             when (error) {
