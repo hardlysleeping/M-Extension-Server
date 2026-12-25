@@ -94,7 +94,12 @@ object RemoteWebViewBridge {
     /** Registers the WebView provider and default user-agent hooks. */
     fun install() {
         WebView.setProviderFactory { view: WebView ->
-            if (isConfigured) RemoteWebViewProvider(view) else KcefWebViewProvider(view)
+            if (isConfigured) {
+                RemoteWebViewCookies.bindNew(view)
+                RemoteWebViewProvider(view)
+            } else {
+                KcefWebViewProvider(view)
+            }
         }
         KcefWebSettings.defaultUserAgentProvider = { defaultUserAgent() }
     }

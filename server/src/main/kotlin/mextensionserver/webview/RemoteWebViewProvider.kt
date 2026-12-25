@@ -323,7 +323,7 @@ class RemoteWebViewProvider(
             buildJsonObject {
                 put("session", sessionId)
                 put("config", config())
-                put("cookies", RemoteWebViewCookies.forUrl(url))
+                put("cookies", RemoteWebViewCookies.forUrl(url, view))
                 build()
             }
         connection.request(method, params).whenComplete { _, error ->
@@ -408,7 +408,7 @@ class RemoteWebViewProvider(
             "pageFinished" -> {
                 // Cookies first: an extension waiting on onPageFinished reads
                 // them right away, typically from its OkHttp client.
-                RemoteWebViewCookies.apply(url, params["cookies"] as? JsonArray)
+                RemoteWebViewCookies.apply(url, params["cookies"] as? JsonArray, view)
                 post {
                     url?.let { currentUrl = it }
                     currentProgress = 100
@@ -416,7 +416,7 @@ class RemoteWebViewProvider(
                 }
             }
 
-            "cookies" -> RemoteWebViewCookies.apply(url, params["cookies"] as? JsonArray)
+            "cookies" -> RemoteWebViewCookies.apply(url, params["cookies"] as? JsonArray, view)
 
             "progressChanged" ->
                 post {

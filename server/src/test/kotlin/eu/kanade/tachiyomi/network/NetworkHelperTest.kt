@@ -25,3 +25,29 @@ class NetworkHelperTest {
         assertFalse(networkInterceptors.any { it is BrotliInterceptor })
     }
 }
+
+class IosEncodingsTest {
+    @Test
+    fun stripsOnlyUnavailableNativeCompression() {
+        kotlin.test.assertEquals("gzip, br;q=0.9", iosEncodings(listOf("gzip, Zstd", "br;q=0.9")))
+        kotlin.test.assertEquals("identity", iosEncodings(listOf("zstd;q=1")))
+        kotlin.test.assertEquals("*, zstd;q=0", iosEncodings(listOf("*")))
+    }
+}
+
+class VerificationPageTest {
+    @Test
+    fun onlyTheSiteVerificationPageTriggersSignIn() {
+        val url =
+            okhttp3.HttpUrl
+                .Builder()
+                .scheme("https")
+                .host("mangadex.org")
+                .addPathSegments("edge/challenge")
+                .build()
+        assertTrue(isVerificationPage(url, "text/html; charset=utf-8"))
+        assertFalse(isVerificationPage(url, "application/json"))
+        assertFalse(isVerificationPage(url.newBuilder().host("other.test").build(), "text/html"))
+        assertFalse(isVerificationPage(url.newBuilder().encodedPath("/").build(), "text/html"))
+    }
+}

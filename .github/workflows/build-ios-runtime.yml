@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 env:
-  RUNTIME_RELEASE_TAG: ios-runtime-v20
+  RUNTIME_RELEASE_TAG: ios-runtime-v14
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g
 
 jobs:
@@ -109,7 +109,7 @@ jobs:
           retention-days: 30
 
       - name: Require a new immutable runtime tag
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -120,19 +120,21 @@ jobs:
           fi
 
       - name: Publish pinned iOS runtime
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RUNTIME_RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
-          name: M-Extension-Server embedded iOS runtime v20
+          name: M-Extension-Server embedded iOS runtime v14
           body: |
-            Headless build of M-Extension-Server v1.0.10.1 for Mangatan's
-            on-device Mihon bridge.
+            Headless build of M-Extension-Server v1.0.10.1 (upstream v20 source)
+            with HardlyTracking's isolated source sessions, for the on-device
+            iOS Mihon bridge.
 
-            This release registers the shared Kotlin Protocol Buffers decoder
-            requested by extensions such as MANGA Plus. It keeps the Android
-            compatibility and bytecode support from runtime v19.
+            Keeps the upstream Android compatibility, bytecode and Protocol
+            Buffers support from runtime v20, plus the fork's per-source HTTP
+            sessions, WebView cookie binding, iOS compression negotiation and
+            MangaDex verification handling.
 
             Use SOURCE_MANIFEST.txt to identify the source commit and
             SHA256SUMS to verify the downloaded JAR.

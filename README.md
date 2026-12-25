@@ -16,6 +16,13 @@ new immutable `ios-runtime-v*` release and checksum. The separate embedded
 OpenJDK release only needs rebuilding when its OpenJDK sources, patches, or
 toolchain change.
 
+Clients using `x-hardlytracking-session: 1` on /dalvik must supply the exact source ID
+and source-base-url. Only explicit x-hardlytracking-cookies and x-hardlytracking-user-agent
+headers can supply a login. Omitting the cookies withdraws that login on the next source call.
+The capabilities response advertises this contract as `sourceSessions: 1`.
+This applies to the standard manga HttpSource client. It does not sandbox APK code or
+isolate multiple users of a shared server. Use a separate runtime per user.
+
 ## Extension WebViews
 
 The JVM has no browser engine. When a client hosts WebViews, every

@@ -27,7 +27,11 @@ abstract class HttpSource : CatalogueSource {
     /**
      * Network service.
      */
-    val network: NetworkHelper by injectLazy()
+    private val sharedNetwork: NetworkHelper by injectLazy()
+
+    // Source factories can return many sources on the same host. Keep the Android
+    // context, but never inherit another source's cookies, cache or browser identity.
+    val network: NetworkHelper by lazy { NetworkHelper(sharedNetwork.context) }
 
 //    /**
 //     * Preferences that a source may need.
